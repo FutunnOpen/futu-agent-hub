@@ -6,13 +6,14 @@ Use `futu`. Append `--source skill` when invoking the CLI from Bash; omit this i
 
 - Symbols use `MARKET.CODE`, for example `US.AAPL`, `HK.00700`, `JP.7203` or `CC.BTC`. Numeric HK codes are padded to five digits. Search keywords are plain text.
 - The default output is `table`; `--format json` produces machine-readable output. `--token-file` is optional.
-- Quote commands query once; they do not provide a subscription. For multiple pages, use the response cursor as described in [pagination](pagination.md).
+- One-off quote commands query once. A live quote uses `futu quote subscribe`. For multiple pages, use the response cursor as described in [pagination](pagination.md).
 
 ## Quotes and charts
 
 | Command | Arguments and options |
 | --- | --- |
 | `futu quote <symbol...>` | One or more symbols. |
+| `futu quote subscribe` | Receive live quotes for a bounded time. Defaults: `--types quote`, `--duration 20s`, `--max-messages 50`. Flags and output: `futu quote subscribe --help`. |
 | `futu basicinfo <symbol...>` | One or more symbols. |
 | `futu snapshot <symbol...>` | One or more symbols. |
 | `futu kline <symbol>` | `--num` (default 100), `--ktype` (default 2, daily), `--autype` (default 1), `--extended-time`, `--pred-side`. |

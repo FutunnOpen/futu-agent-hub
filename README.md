@@ -43,7 +43,7 @@ Futu Agent Hub 提供 **11 个 Skills**，分为四类：行情与交易、内�
 | 情绪温度计（`futu-comment-sentiment`） | 内容分析 | `curl` | 社区情绪，带统计窗口与样本量 |
 | 网格策略（`futu-grid-strategy`） | 量化策略 | OpenAPI | 单标的基准价网格；默认在模拟账户验收 |
 
-原 **`futuapi` / `install-futu-opend`** 已移除，升级安装见 [安装指南](docs/futu-install.md)。Skill 默认用 CLI 拉取 REST。持续推送和经纪队列没有 `futu subscribe` 命令，调用方自行连接 Open API WebSocket，见 [行情推送参考](skills/quote-trade-skills/futu-quote/references/websocket-push.md)。
+原 **`futuapi` / `install-futu-opend`** 已移除，升级安装见 [安装指南](docs/install.md)。行情、交易和异动都通过 `futu` CLI。实时行情用 `futu quote subscribe`，参数和输出见该命令的 `--help`。
 
 ---
 
@@ -267,7 +267,7 @@ NVDA 隐含波动率有异动吗？
 | 环境 | 默认连接模拟账户。用户当次明确说使用实盘后，才切到实盘页面 |
 | 不含 | 期权、期货、加密货币、多标的、市价单 |
 
-接口字段以 [OpenAPI llms.md](https://open.futunn.com/zh-cn/llm/llms.md) 为准，调用 `webapi.futunn.com`。这个 Skill 不复制请求体，也不读取 token。
+接口字段以 [OpenAPI llms.md](https://open.futunn.com/llms.txt) 为准，调用 `webapi.futunn.com`。这个 Skill 不复制请求体，也不读取 token。
 
 ```bash
 npx skills add -y -g FutunnOpen/futu-agent-hub --skill futu-grid-strategy
@@ -309,7 +309,7 @@ npx skills add -y -g FutunnOpen/futu-agent-hub --skill futu-quote
 npx skills update -g
 ```
 
-更详细的客户端适配（Cursor / JetBrains / Claude Desktop 等）见 [`docs/futu-install.md`](docs/futu-install.md)。
+更详细的客户端适配（Cursor / JetBrains / Claude Desktop 等）见 [`docs/install.md`](docs/install.md)。
 
 仅使用 **内容 Skills**（资讯搜索 / 个股解读 / 情绪温度计）的话，到此即可结束 — 直接对话：
 
@@ -329,7 +329,7 @@ bash scripts/migrate-renamed-skills.sh
 
 ### Step 2 — 安装并授权 Futu CLI
 
-行情、交易、异动 Skill 需要官方 **`futu` CLI**（OAuth）。**不需要 OpenD**。详见 [`docs/futu-install.md`](docs/futu-install.md)。
+行情、交易、异动 Skill 需要官方 **`futu` CLI**（OAuth）。**不需要 OpenD**。详见 [`docs/install.md`](docs/install.md)。
 
 ```bash
 futu version
@@ -438,7 +438,7 @@ futu check
 ## 常见问题
 
 **Q: 所有 Skills 都需要 OpenD 吗？**
-A: 不需要。行情、交易、异动均通过 **`futu` CLI**（OAuth）。内容类 Skills 走公开 HTTP。原 `futuapi` / OpenD 已移除，安装方式见 [安装指南](docs/futu-install.md)。
+A: 不需要。行情、交易、异动均通过 **`futu` CLI**（OAuth）。内容类 Skills 走公开 HTTP。原 `futuapi` / OpenD 已移除，安装方式见 [安装指南](docs/install.md)。
 
 **Q: 使用 Futu Agent Hub 有额外费用吗？**
 A: 没有。通过 Futu API 交易不收取额外费用，仅按正常佣金标准收费。
