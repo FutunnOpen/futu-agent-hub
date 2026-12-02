@@ -26,12 +26,24 @@ Use `futu`. The commands below show public arguments only; append `--source skil
 
 The deterministic confirmation code covers only part of the request, and the preview does not necessarily display every flag. Verify the full command, account, symbol, side, quantity, price, order type, session, time in force, and any conditional, algorithmic, or multi-leg parameters independently; do not treat a matching code as proof that every option matches.
 
+### Idempotency and uncertain results
+
+Check `futu order <subcommand> --help` for `--client-request-id` and confirm its default says it is generated at submission; older versions may omit the flag or not generate a key. On the updated version, buy, sell, place, modify, and cancel accept an optional `--client-request-id`; the value must be 16–64 ASCII letters, digits, `-`, or `_`. It is sent as `client_request_id` in the request body; cancel still sends `--exchange` in the query string.
+
+When the flag is omitted, the CLI generates a UUID only after execution is confirmed, prints `Client request ID: <uuid>` to stderr before sending the request, and uses that same key for its automatic retries. A preview does not generate a UUID; an explicitly supplied key is shown in the preview. Capture stderr as well as stdout even with `--format json`, and preserve the generated or supplied key for the operation.
+
+The server's deduplication window is 10 minutes from the first request. If an order result is uncertain, first check current and historical orders; do not report a successful placement without an order ID. If a retry of the same authorized operation is appropriate within the window, reuse the exact key via `--client-request-id`, the same account and request parameters, and the original `--execute <confirmation_code>`. A new key, changed request, an unknown key, or a retry after the window does not provide the same deduplication guarantee. Do not submit a new action without the required user authorization.
+
+The CLI prints `Idempotent response replayed: true` or `false` to stderr when the server provides `X-Idempotent-Replayed`. If an error carries `Retry-After`, the CLI stops automatic retries and prints the wait in seconds; honor that delay before considering a retry with the same key. If the server reports success without an order ID, including after broker confirmation, the CLI reports that placement is uncertain; check order status before retrying.
+
+### Order commands
+
 | Command | Required | Optional flags |
 | --- | --- | --- |
-| `futu order buy/sell <symbol> <qty>` | Symbol and positive quantity; account if no default | `--price`, `--type`, `--time-in-force`, `--expire-time`, `--lot-type`, `--remark`, `--session`, `--aux-price`, `--order-class`, `--multi-leg-info`, `--sub-acc-id`, `--position-id`, `--trail-type`, `--trail-value`, `--trail-spread`, `--position-open-type`, `--algo-info`, `--execute`. |
+| `futu order buy/sell <symbol> <qty>` | Symbol and positive quantity; account if no default | `--price`, `--type`, `--time-in-force`, `--expire-time`, `--lot-type`, `--remark`, `--session`, `--aux-price`, `--order-class`, `--multi-leg-info`, `--sub-acc-id`, `--position-id`, `--trail-type`, `--trail-value`, `--trail-spread`, `--position-open-type`, `--algo-info`, `--client-request-id`, `--execute`. |
 | `futu order place <qty>` | Positive quantity, `--side`; `--symbol` for non-multi-leg orders | Same flags as buy/sell. `--order-class MLEG` may omit `--symbol` but requires the `--multi-leg-info` JSON object. |
-| `futu order modify <order-id>` | `--exchange`, positive `--qty`; account if no default | `--price`, `--aux-price`, `--trail-type`, `--trail-value`, `--trail-spread`, `--algo-info`, `--execute`. Omitted prices are left unchanged; the help notes a price requirement for limit orders. |
-| `futu order cancel <order-id>` | `--exchange`; account if no default | `--execute`. |
+| `futu order modify <order-id>` | `--exchange`, positive `--qty`; account if no default | `--price`, `--aux-price`, `--trail-type`, `--trail-value`, `--trail-spread`, `--algo-info`, `--client-request-id`, `--execute`. Omitted prices are left unchanged; the help notes a price requirement for limit orders. |
+| `futu order cancel <order-id>` | `--exchange`; account if no default | `--client-request-id`, `--execute`. |
 
 Quantity can be fractional. Preserve order and fill price/quantity strings as decimal values rather than converting through binary floating point. Order type defaults to `market`; time in force defaults to `DAY`. `GTD` requires `--expire-time` in Unix microseconds. `FOK` is client-selectable for forex only. Forex closing orders with `SELL` or `BUY_BACK` require `--position-id`. Trailing and algorithmic flags are described in the [trading dictionary](dictionaries.md). `--algo-info` and `--multi-leg-info` are JSON objects.
 
