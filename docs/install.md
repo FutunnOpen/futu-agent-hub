@@ -73,6 +73,8 @@ futu check
 futu quote HK.00700 --format json
 ```
 
+To change permissions later, run `futu auth login` again without logging out. It replaces the existing token only after successful authorization. Use `futu auth login --reuse-token` if you want to keep using or refresh the current session instead.
+
 Unusual skills call `futu unusual ...` (`futu anomaly` remains an alias). If the subcommand is unavailable, check for an update with `futu update --check`, then run `futu update`.
 
 ---
@@ -99,8 +101,8 @@ Some clients require a restart or a new chat session to pick up newly installed 
 <details>
 <summary><b><code>futu</code> CLI or quote fails</b></summary>
 
-- Run `futu auth status` — if not logged in, run `futu auth login`
-- Run `futu check` for connectivity
+- Run `futu auth status --format json` for `token.client_id` and recorded scopes. An empty `trade_permissions` array means no trade scopes; an omitted field means unknown. If not logged in, run `futu auth login`.
+- Run `futu check --format json` to distinguish the local token (`session.token`) from API reachability (`connectivity.api.ok`). This does not verify scopes online.
 - `PERMISSION_DENIED` usually means missing quote/trade permission in the app, not a missing local token
 - If `futu unusual` is unavailable, check for an update with `futu update --check`, then run `futu update`
 

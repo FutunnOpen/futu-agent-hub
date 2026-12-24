@@ -37,7 +37,7 @@ Select a view or type with the flag shown; other flags depend on the selection. 
 | `futu broker <symbol>` | `--view current/history`; `--date`, `--days-before`. |
 | `futu capital <symbol>` | `--view intraday/history/distribution`; `--section`, `--period-type DAY/WEEK/MONTH`, `--start`, `--end`, `--count`, `--next-time`. |
 | `futu company <symbol>` | `--view profile/executives/background/efficiency`; `--leader`, `--financial-type`, `--currency-code`, `--limit`, `--next-key`. For `background`, use the exact `leader_name` from executives. |
-| `futu corporate-actions <symbol>` | `--type splits/buybacks/dividends/rehab`; `--divi-mode`, `--limit`, `--next-key`. |
+| `futu corporate-actions <symbol>` | `--type splits/buybacks/dividends/rehab`; `--divi-mode`, `--limit`, `--next-key`. For dividends, read `data.dividend_list` or top-level `dividend_list`. |
 | `futu economic-calendar [keyword]` | `--view hot/search`; `--search-type`, `--date`, `--timezone`, `--limit`, `--next-key`. |
 | `futu financials <symbol>` | `--view statements/revenue/earnings-history/earnings-move`; `--statement-type`, `--financial-type`, `--date`, `--currency-code`, `--limit`, `--next-key`, `--count`, `--overview-count`. |
 | `futu financials-earnings-card <symbol>` | Optional `--currency-code`. |
@@ -65,7 +65,8 @@ Select a view or type with the flag shown; other flags depend on the selection. 
 
 | Command | Arguments and options |
 | --- | --- |
-| `futu search [keyword]` | `--type news/community/feed` (default `community`). For news, keyword is required; `--news-type ALL/POST/NOTICE/REPORT`, `--sort-type TIME/PV`, `--source-ids`, `--sources`, `--lang`, `--page-size` (default 10; 1–50). |
+| `futu search [keyword]` | `--type news/community/feed` (default `community`). For news, the required search term maps to `keyword`; preserve literal `TODAY`. Optional: `--news-type ALL/POST/NOTICE/REPORT`, `--sort-type TIME/PV`, `--source-ids`, `--sources`, `--lang`, `--page-size` (default 10; 1–50). |
+| `futu news-by-security`, `futu news-by-source` | Require `--symbol` (backend `code`) or `--source-id` (backend `source_id`), respectively. Both accept `--page-size` (default `20`) but no cursor. |
 | `futu crypto-institution-holding-list` | `--symbol` required; `--institution-type`, `--page-size`, `--page-flag`. |
 | `futu crypto-institution-holding-overview` | `--symbol` required; optional `--institution-type`. |
 | `futu institution-transaction-record` | `--institution-id` and `--symbol` required. |
@@ -174,8 +175,8 @@ For the commands below, the required flags are listed when applicable. Use `<com
 | `futu macro-indicator-trend [flags]` | `--indicator-ids` |
 | `futu macro-indicators [flags]` | `--region` |
 | `futu macro-market-tab [flags]` | `--region` |
-| `futu news-by-security [flags]` | — |
-| `futu news-by-source [flags]` | — |
+| `futu news-by-security [flags]` | `--symbol` |
+| `futu news-by-source [flags]` | `--source-id` |
 | `futu option-chain-statistic <symbol> [flags]` | — |
 | `futu option-earnings-report-cycle <symbol> [flags]` | — |
 | `futu option-earnings-screener [flags]` | `--option-market` |

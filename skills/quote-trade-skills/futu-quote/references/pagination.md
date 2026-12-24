@@ -18,7 +18,7 @@ Read this file when handling more results, the next page, or all results.
 | Cursor | Preferred location | Fallback locations | Next-page argument |
 | --- | --- | --- | --- |
 | `next_key` | `pagination.next_key` | top-level `next_key`, `data.next_key` | `--next-key <value>` |
-| `next_time` | `extra.next_time` | top-level `next_time`, `data.next_time` | `--next-time <value>` |
+| `next_time` | `data.next_time` | `pagination.next_time`, top-level `next_time`, or `extra.next_time` if exposed by a legacy response | `--next-time <value>` |
 
 ## Commands paginated by next_key
 
@@ -60,19 +60,25 @@ futu shareholders US.AAPL --view changes --limit 30 --next-key '<pagination.next
 | `futu history-kline <symbol>` | static command | `quote.history_kline` | `--num` default `100`, max `370` | `--next-time` |
 | `futu capital <symbol>` | `--view history` | `quote.capital_flow_history` | `--count` default `365` | `--next-time` default `0` |
 
-`--next-time` for `history-kline` is a millisecond timestamp. When `--next-time` is passed, it takes priority over `--end`.
+`--next-time` for `history-kline` is a millisecond timestamp. A nonzero `--next-time` takes priority over `--end`.
 
 ```bash
 futu history-kline HK.00700 --start 2026-01-01 --end 2026-03-01 --num 100 --format json
-futu history-kline HK.00700 --start 2026-01-01 --next-time 1779163200000 --num 100 --format json
+futu history-kline HK.00700 --start 2026-01-01 --next-time '<data.next_time>' --num 100 --format json
 ```
 
 The first page of `capital --view history` defaults to `--next-time 0`. The next page passes `next_time` from the response.
 
 ```bash
 futu capital HK.00700 --view history --period-type DAY --count 365 --format json
-futu capital HK.00700 --view history --period-type DAY --count 365 --next-time '<extra.next_time>' --format json
+futu capital HK.00700 --view history --period-type DAY --count 365 --next-time '<returned-next-time>' --format json
 ```
+
+## Other pagination styles
+
+- `crypto-institution-holding-list` accepts `--page-flag <returned-page-flag>`. Read `pagination.page_flag` or the endpoint's `page_flag`; stop when `completed` is true or there is no usable cursor.
+- `etf-screen` uses `--offset` and `--limit` (default `20`), not a returned cursor. Start at offset `0` and advance to the next range with filters and sorting unchanged.
+- Read each command's `--help` and response; do not assume one pagination envelope. If the response says there are more results but returns no usable or advancing cursor, stop and report that.
 
 ## Size limits, not cursor pagination
 

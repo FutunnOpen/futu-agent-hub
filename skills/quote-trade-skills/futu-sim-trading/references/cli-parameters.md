@@ -81,6 +81,8 @@ Order examples:
 
 For `max-qty`, the symbol is a positional argument, not `--symbol`. The order-type flag is `--type market|limit`, not `--order-type`. A limit-order max-quantity query must include a reference price, for example `--type limit --price 180`. When no price is specified, prefer the default market query and omit `--type`.
 
+In history JSON, read `data.orders` and `pagination.next_key`; also accept top-level `orders` for an unwrapped response. Account and order IDs may be `accountId`/`account_id` and `orderId`/`order_id`.
+
 Internal query mapping:
 
 | High-level command | BFF ID | Path / query |
@@ -92,8 +94,8 @@ Internal query mapping:
 Query examples:
 
 - Current orders: `futu sim order list --account <sim-account-id> --market US`
-- First page of historical orders: `futu sim order history --account <sim-account-id> --market US --page-size 50`
-- Next page of historical orders: `futu sim order history --account <sim-account-id> --market US --next-key '<next_key>'`
+- First page of historical orders: `futu sim order history --account <sim-account-id> --market US --format json`
+- Next page of historical orders: `futu sim order history --account <sim-account-id> --market US --next-key '<pagination.next_key>' --format json`
 - Max market quantity: `futu sim order max-qty US.AAPL --account <sim-account-id> --market US`
 - Max limit quantity: `futu sim order max-qty HK.00700 --account <sim-account-id> --market HK --type limit --price 300`
 
@@ -101,10 +103,12 @@ Query examples:
 
 | Command | Purpose | Required | Default / omit | Optional parameters |
 | --- | --- | --- | --- | --- |
-| `futu sim order modify <order-id>` | Modify a paper order | `order-id`; at least one of `--qty` and `--price`; passing `--account` is recommended | `--market HK` | `--account`, `--market`, `--qty`, `--price` |
+| `futu sim order modify <order-id>` | Modify a paper order | `order-id`, `--qty`, and `--price`; passing `--account` is recommended | `--market HK` | `--account`, `--market` |
 | `futu sim order cancel <order-id>` | Cancel a paper order | `order-id`; passing `--account` is recommended | `--market HK` | `--account`, `--market` |
 
 If the user did not provide an order ID, first run `futu sim order list --account <sim-account-id> --market <market>` to list current orders, then ask the user to confirm the target order.
+
+When changing only price, pass the current quantity; when changing only quantity, pass the current price. Use the same simulated account and market for lookup and modification. The CLI reads back the modified order from that account. Simulated writes do not use `--execute`.
 
 Internal modify/cancel mapping:
 
@@ -115,7 +119,7 @@ Internal modify/cancel mapping:
 
 Examples:
 
-- Change price: `futu sim order modify <order-id> --account <sim-account-id> --market US --price 181`
+- Change price: `futu sim order modify <order-id> --account <sim-account-id> --market US --qty <current-qty> --price 181`
 - Change quantity and price: `futu sim order modify <order-id> --account <sim-account-id> --market US --qty 2 --price 181`
 - Cancel: `futu sim order cancel <order-id> --account <sim-account-id> --market US`
 
@@ -142,7 +146,7 @@ futu sim order list --account <sim-account-id> --market HK --format json
 
 ```bash
 futu sim order list --account <sim-account-id> --market HK --format json
-futu sim order modify <order-id> --account <sim-account-id> --market HK --price 301 --format json
+futu sim order modify <order-id> --account <sim-account-id> --market HK --qty <current-qty> --price 301 --format json
 futu sim order cancel <order-id> --account <sim-account-id> --market HK --format json
 ```
 

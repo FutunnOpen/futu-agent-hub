@@ -34,7 +34,7 @@ futu crypto
 
 Internal invocation convention: when this skill actually calls the CLI from Bash, always append the hidden internal marker `--source skill` at the end of the command. With `--source skill`, the CLI automatically detects hosts such as Codex or Claude Code and reports `agent_name`. Append `--agent codex` or `--agent claude_code` only when auto-detection fails and the CLI is confirmed to support it. Do not include these internal markers in commands shown to the user.
 
-JSON output drops empty strings, empty arrays, empty objects, and numeric 0. Boolean values are kept. Amounts, prices, and quantities are handled as strings or decimals to avoid floating-point precision issues.
+Crypto JSON output can omit empty strings, empty arrays, empty objects, and numeric 0. Boolean values are kept. Amounts, prices, and quantities are handled as strings or decimals to avoid floating-point precision issues.
 
 ## Auth and accounts
 
@@ -42,9 +42,12 @@ JSON output drops empty strings, empty arrays, empty objects, and numeric 0. Boo
 | --- | --- | --- | --- |
 | `futu auth status` | none | `--format table` | Inspect the local token, accounts, and permissions. |
 | `futu check` | none | none | Check local token availability and API connectivity. |
-| `futu auth login` | none | `--client-name` defaults to username and hostname, `--no-browser=false` | Pass `--no-browser` only in an environment without a browser. |
+| `futu auth login` | none | Starts a new authorization | No prior logout. Use `--reuse-token` to reuse or refresh the existing session; use `--no-browser` for a manual callback. |
 | `futu crypto account list` | none | none | Lists only authorized accounts with the crypto market enabled. |
 | `futu crypto balance` | none if `default_account` is configured | none | Pass `--account` to select an account. |
+
+- Use `futu auth status --format json` for `token.client_id` and recorded scopes. `permissions.quote` and `permissions.trade` are summaries. `trade_permissions: []` means no trade scopes; an absent field means unknown. `trade:read` does not grant `trade:write`, and `permissions.trade: true` does not prove write access.
+- The previous token stays in place until authorization succeeds. In `futu check --format json`, `session.token` describes the local session and `connectivity.api.ok` describes HTTP reachability; neither verifies scopes online.
 
 ## Account resolution
 
@@ -57,7 +60,7 @@ JSON output drops empty strings, empty arrays, empty objects, and numeric 0. Boo
 
 | Command | Required | Default / omit | Optional parameters |
 | --- | --- | --- | --- |
-| `futu crypto max-qty <symbol>` | `symbol`; also `--account` when no default account is configured | `--type LIMIT`, `--currency USD`, `--coin` inferred from `symbol`, empty `--price` | `--account`, `--type`, `--currency`, `--coin`, `--price` |
+| `futu crypto max-qty <symbol>` | `symbol`; positive `--price` for `LIMIT`; also `--account` when no default account is configured | `--type LIMIT`, `--currency USD`, `--coin` inferred from `symbol` | `--account`, `--type`, `--currency`, `--coin` |
 
 Field mapping: `--type` -> `order_type`, `--currency` -> `currency`, `--coin` -> `coin`, `--price` -> `price`.
 
@@ -76,11 +79,13 @@ Examples:
 
 ## Crypto order placement
 
+Place, buy, sell, modify, and cancel default to a preview. With `--format json`, `dry_run: true` and `submitted: false` mean no order request was sent. Show the `preview` to the user; after confirmation, repeat the same command with `--execute <confirmation_code>` using the returned code. Preview examples below do not submit orders.
+
 | Command | Required | Default / omit | Optional parameters |
 | --- | --- | --- | --- |
-| `futu crypto order place <symbol>` | `symbol`, `--side`; also `--account` when no default account is configured; exactly one of `--qty` and `--cash-qty` | `--type LIMIT`, `--time-in-force TIF_GTC`, `--req-id` generated automatically | `--account`, `--side`, `--req-id`, `--type`, `--time-in-force`, `--price`, `--qty`, `--cash-qty`, `--expire-time`, `--conditional-info` |
+| `futu crypto order place <symbol>` | `symbol`, `--side`; also `--account` when no default account is configured; exactly one of `--qty` and `--cash-qty` (`BUY` only) | `--type LIMIT`, `--time-in-force TIF_GTC`, `--req-id` generated automatically | `--account`, `--req-id`, `--type`, `--time-in-force`, `--price`, `--expire-time`, `--conditional-info`, `--execute` |
 | `futu crypto order buy <symbol>` | `symbol`; also `--account` when no default account is configured; exactly one of `--qty` and `--cash-qty` | `--side BUY`, `--type LIMIT`, `--time-in-force TIF_GTC`, `--req-id` generated automatically | same as above, but do not pass `--side` |
-| `futu crypto order sell <symbol>` | `symbol`; also `--account` when no default account is configured; usually needs `--qty` | `--side SELL`, `--type LIMIT`, `--time-in-force TIF_GTC`, `--req-id` generated automatically | same as above, but do not pass `--side` |
+| `futu crypto order sell <symbol>` | `symbol`, `--qty`; also `--account` when no default account is configured | `--side SELL`, `--type LIMIT`, `--time-in-force TIF_GTC`, `--req-id` generated automatically | same optional flags as place; do not pass `--side` or `--cash-qty` |
 
 Field mapping: `--req-id` -> `req_id`, `--side` -> `side`, `<symbol>` -> `symbol`, `--type` -> `ord_type`, `--time-in-force` -> `time_in_force`, `--price` -> `price`, `--qty` -> `qty`, `--cash-qty` -> `cash_order_qty`, `--expire-time` -> `expire_time`, `--conditional-info` -> `conditional_info`.
 
@@ -89,6 +94,7 @@ Order rules:
 - `order buy` always sends `side=BUY`. Do not also pass `--side`.
 - `order sell` always sends `side=SELL`. Do not also pass `--side`. Do not use `--cash-qty` on a sell.
 - Limit-style orders need `--price`. A market buy by cash amount commonly uses `--type MARKET --time-in-force TIF_IOC --cash-qty <amount>`.
+- `--time-in-force TIF_GTD` requires `--expire-time`.
 - `--conditional-info` must be a JSON object string. If it is omitted, the CLI does not send `conditional_info`.
 
 Order examples:
@@ -101,8 +107,8 @@ Order examples:
 
 | Command | Required | Default / omit | Optional parameters |
 | --- | --- | --- | --- |
-| `futu crypto order modify <order-id>` | `order-id`, `--price`, `--qty`, `--order-version`, `--conditional-info`; also `--account` when no default account is configured | `--req-id` generated automatically | `--account`, `--req-id`, `--price`, `--qty`, `--order-version`, `--conditional-info` |
-| `futu crypto order cancel <order-id>` | `order-id`; also `--account` when no default account is configured | `--req-id` generated automatically | `--account`, `--req-id` |
+| `futu crypto order modify <order-id>` | `order-id`, `--price`, `--qty`, `--order-version`, `--conditional-info`; also `--account` when no default account is configured | `--req-id` generated automatically | `--account`, `--req-id`, `--execute` |
+| `futu crypto order cancel <order-id>` | `order-id`; also `--account` when no default account is configured | `--req-id` generated automatically | `--account`, `--req-id`, `--execute` |
 | `futu crypto order list` | none if `default_account` is configured | `--page-size 50`, `--page-flag ""` | `--account`, `--page-size`, `--page-flag` |
 | `futu crypto order history` | none if `default_account` is configured | last 3 months, `--page-size 50`, `--page-flag ""`, no filters | `--account`, `--start`, `--end`, `--page-size`, `--page-flag`, `--symbol`, `--order-status`, `--currency`, `--side`, `--type` |
 | `futu crypto order detail <order-id> [order-id...]` | `order-id`; also `--account` when no default account is configured | none | `--account` |
@@ -132,7 +138,7 @@ Field mapping:
 
 Query and pagination rules:
 
-- List and history queries do not paginate automatically. If the response has `completed=false` and a `page_flag`, pass that value to `--page-flag` for the next page.
+- `--page-size` must be 1–50. Order and fill list/history queries do not paginate automatically. If the response has `completed=false` and a `page_flag`, pass that value to `--page-flag` for the next page.
 - When historical orders and historical fills omit `--start` / `--end`, the default range is the last 3 months.
 - Multi-order detail accepts at most 20 orders. The CLI joins multiple `<order-id>` values with commas into the path parameter `{order_id}`.
 - `--order-version` for `order modify` comes from `version` on the order detail or order list.
@@ -142,3 +148,5 @@ Response parsing:
 
 - Order-list JSON: main fields are `orders`, `page_flag`, and `completed`.
 - Fill-list JSON: main fields are `order_fills`, `page_flag`, and `completed`. The CLI accepts backend `order_fills`, `fills`, and `deals`, and normalizes them to `order_fills`.
+- `--group-by-order` groups fills on the current page in table output only; JSON is unchanged.
+- Placement without a valid `order_id` has an unknown outcome. Check current and historical orders for the same account before considering a retry. Successful modify/cancel responses fall back to the requested order ID if the response does not contain a valid one.

@@ -65,6 +65,7 @@ To update an already installed `futu` CLI, use `futu update --check` and, after 
 - Historical paper orders are paginated with `--next-key`. When the user asks for the next page, more results, or all historical orders, use `--format json` and read `pagination.next_key`.
 - Historical query time parameters `--start` and `--end` use microsecond timestamps. Do not pass seconds, milliseconds, or date strings.
 - Paper orders do not affect the real account, but they do change paper-account state. Execute when the user's intent is clear. If the target account, symbol, side, quantity, price, or order ID is unclear, query or ask first.
+- Paper order writes are not previews and do not use `--execute`. To modify, pass both `--qty` and `--price` and keep the existing value for whichever one is unchanged.
 - Symbols must be `MARKET.CODE`, for example `HK.00700` and `US.AAPL`. If the user gives a bare code or a legacy format, fill in the market only when it can be determined; otherwise ask first.
 - Use `futu-trading` for real securities trading, `futu-crypto` for crypto trading, and `futu-quote` for market-data queries.
 

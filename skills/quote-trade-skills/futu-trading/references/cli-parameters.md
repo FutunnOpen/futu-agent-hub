@@ -4,7 +4,10 @@ Use `futu`. The commands below show public arguments only; append `--source skil
 
 ## Authentication and account selection
 
-- `futu auth status --format json` checks local authentication; use `futu auth login` if needed. Do not read token files.
+- `futu auth status --format json` reports local session details, including `token.client_id` when available. Do not read token files.
+- `permissions.quote` and `permissions.trade` are summaries. Read `quote_permissions` and `trade_permissions` for recorded scopes. `trade:read` is not `trade:write`, and `permissions.trade: true` does not prove write access. `trade_permissions: []` means no recorded trade scopes were granted; an omitted field means unknown, including on older CLI versions.
+- To change permissions, run `futu auth login` directly without logging out. It starts a new authorization and only replaces the old token after success. Canceling or failing leaves the old token in place; it remains usable while valid. Use `--reuse-token` only when intentionally reusing or refreshing the existing session.
+- In `futu check --format json`, `session.token` describes the local session and `connectivity.api.ok` describes HTTP reachability. Neither verifies a business scope online.
 - `futu account list` lists authorized accounts. Check `futu config get default_account` if relying on a configured default; otherwise ask the user to choose an account and pass `--account <account-id>`.
 - Symbols use `MARKET.CODE`, for example `US.AAPL` or `HK.00700`. Most CLI `--symbol` inputs map to the API's `code` field. Cash logs explicitly use `--code`.
 - The default output format is `table`; `--format json` is appropriate for automation. `--token-file` is optional and defaults to the configured token file.
